@@ -125,103 +125,149 @@ $sepetAdet = count($_SESSION['sepet']);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sepetim — Yeşil Market</title>
+    <title>Sepetim ve Sipariş | Yeşil Market</title>
     <link rel="stylesheet" href="stil.css">
 </head>
 <body>
-    <header class="ust-bar">
-        <div class="container">
-            <a href="index.php" class="marka">
-                <strong>Yeşil Market</strong>
-                <span>Ramazan Bey · Mahalle Manavı</span>
+    <div class="teslimat-bandi" role="status">
+        🚚 500 TL ve üzeri siparişlerde TESLİMAT ÜCRETSİZ · 500 TL altına 50 TL teslimat ücreti
+    </div>
+
+    <header class="ust-bant">
+        <div class="kapsayici ust-bant-ic">
+            <a class="marka" href="index.php">
+                <span class="marka-logo" aria-hidden="true">🥬</span>
+                <span>
+                    <span class="marka-baslik">Yeşil Market</span>
+                    <span class="marka-alt">Ramazan Bey · Mahalle Manavı</span>
+                </span>
             </a>
-            <nav>
-                <a href="index.php">Ürünler</a>
-                <a href="sepet.php">Sepetim (<?= $sepetAdet ?>)</a>
-                <a href="giris-kayit.php">Giriş / Kayıt</a>
-                <a href="yonetim.php">Manav Paneli</a>
+            <nav aria-label="Ana menü">
+                <ul class="ana-menu">
+                    <li><a href="index.php">🛒 Ürünler</a></li>
+                    <li><a href="sepet.php" aria-current="page">🧺 Sepetim <span class="sepet-rozet"><?= $sepetAdet ?></span></a></li>
+                    <li><a href="giris-kayit.php">👤 Giriş / Kayıt</a></li>
+                    <li><a href="yonetim.php">⚙️ Manav Paneli</a></li>
+                </ul>
             </nav>
         </div>
     </header>
 
-    <main class="container" style="max-width:800px;margin:24px auto;padding:0 16px;">
-        <h1>Sepetim</h1>
+    <main class="kapsayici">
+        <h1>Sepetim ve Teslimat Bilgileri</h1>
 
         <?php if ($mesaj !== ''): ?>
-            <p style="background:#e6f4ea;color:#1e4620;padding:12px;border-radius:8px;"><?= e($mesaj) ?></p>
+            <div class="bildirim" role="status"><?= e($mesaj) ?></div>
         <?php endif; ?>
         <?php if ($hata !== ''): ?>
-            <p style="background:#fce8e6;color:#c5221f;padding:12px;border-radius:8px;"><?= e($hata) ?></p>
+            <div class="teslimat-bilgi-kutu" role="alert"><?= e($hata) ?></div>
         <?php endif; ?>
 
         <?php if (empty($kalemler)): ?>
-            <p>Sepetinizde ürün yok. <a href="index.php">Ürünlere dön</a></p>
+            <section class="panel">
+                <p>Sepetinizde ürün yok.</p>
+                <a class="btn btn-ikincil" href="index.php">← Ürünlere Dön</a>
+            </section>
         <?php else: ?>
-            <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
-                <thead>
-                    <tr style="border-bottom:2px solid #ccc;text-align:left;">
-                        <th style="padding:8px;">Ürün</th>
-                        <th style="padding:8px;">Miktar</th>
-                        <th style="padding:8px;">Birim Fiyat</th>
-                        <th style="padding:8px;">Ara Toplam</th>
-                        <th style="padding:8px;"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($kalemler as $k): ?>
-                        <tr style="border-bottom:1px solid #eee;">
-                            <td style="padding:8px;"><?= e($k['ad']) ?></td>
-                            <td style="padding:8px;"><?= number_format($k['miktar'], 1, ',', '.') ?> kg</td>
-                            <td style="padding:8px;"><?= number_format($k['birim_fiyat'], 2, ',', '.') ?> TL</td>
-                            <td style="padding:8px;"><strong><?= number_format($k['ara_toplam'], 2, ',', '.') ?> TL</strong></td>
-                            <td style="padding:8px;">
-                                <form method="post" action="sepet.php" style="display:inline;">
-                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                    <input type="hidden" name="urun_id" value="<?= $k['id'] ?>">
-                                    <button type="submit" name="cikar" value="1">Çıkar</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            <div class="sepet-duzen">
+                <section class="panel" aria-labelledby="sepet-tablo-baslik">
+                    <h2 id="sepet-tablo-baslik" style="margin-top:0;">Seçtiğiniz Ürünler</h2>
+                    <div class="tablo-sarici">
+                        <table class="veri-tablosu">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Ürün</th>
+                                    <th scope="col">Kilo Fiyatı</th>
+                                    <th scope="col">Miktar (kg)</th>
+                                    <th scope="col">Ara Toplam</th>
+                                    <th scope="col">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($kalemler as $k): ?>
+                                    <tr>
+                                        <td><strong><?= e($k['ad']) ?></strong></td>
+                                        <td><?= number_format($k['birim_fiyat'], 2, ',', '.') ?> TL/kg</td>
+                                        <td><?= number_format($k['miktar'], 1, ',', '.') ?> kg</td>
+                                        <td><strong><?= number_format($k['ara_toplam'], 2, ',', '.') ?> TL</strong></td>
+                                        <td>
+                                            <form method="post" action="sepet.php" style="margin:0;">
+                                                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                                <input type="hidden" name="urun_id" value="<?= $k['id'] ?>">
+                                                <button type="submit" name="cikar" value="1" class="btn btn-tehlike">Çıkar</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
 
-            <div style="background:#f8f9fa;padding:16px;border-radius:8px;margin-bottom:24px;">
-                <p>Ürün Toplamı: <strong><?= number_format($hesap['urun_toplam'], 2, ',', '.') ?> TL</strong></p>
-                <p>Teslimat Ücreti: <strong><?= number_format($hesap['teslimat_ucreti'], 2, ',', '.') ?> TL</strong>
+                    <div style="margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:0.75rem;">
+                        <a class="btn btn-ikincil" href="index.php">← Alışverişe Devam Et</a>
+                        <form method="post" action="sepet.php" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                            <button type="submit" name="temizle" value="1" class="btn btn-tehlike">Sepeti Temizle</button>
+                        </form>
+                    </div>
+                </section>
+
+                <aside class="panel" aria-labelledby="ozet-baslik">
+                    <h2 id="ozet-baslik" style="margin-top:0;">Sipariş Özeti</h2>
+
+                    <div class="ozet-satir">
+                        <span>Ürünler Toplamı</span>
+                        <strong><?= number_format($hesap['urun_toplam'], 2, ',', '.') ?> TL</strong>
+                    </div>
+                    <div class="ozet-satir">
+                        <span>Teslimat Ücreti</span>
+                        <strong><?= $hesap['teslimat_ucreti'] == 0.0 ? 'Ücretsiz (0,00 TL)' : number_format($hesap['teslimat_ucreti'], 2, ',', '.') . ' TL' ?></strong>
+                    </div>
+                    <div class="ozet-toplam">
+                        <span>Genel Toplam</span>
+                        <span><?= number_format($hesap['genel_toplam'], 2, ',', '.') ?> TL</span>
+                    </div>
+
                     <?php if ($hesap['teslimat_ucreti'] > 0): ?>
-                        <small>(500 TL ve üzeri ücretsiz)</small>
+                        <div class="teslimat-bilgi-kutu">
+                            Ücretsiz teslimat için sepetinize <strong><?= number_format(500 - $hesap['urun_toplam'], 2, ',', '.') ?> TL</strong> daha ürün ekleyebilirsiniz.
+                        </div>
+                    <?php else: ?>
+                        <div class="teslimat-bilgi-kutu ucretsiz">
+                            🎉 Tebrikler! 500 TL sınırını aştınız, <strong>teslimat ücretsiz</strong>.
+                        </div>
                     <?php endif; ?>
-                </p>
-                <p style="font-size:1.2em;">Genel Toplam: <strong><?= number_format($hesap['genel_toplam'], 2, ',', '.') ?> TL</strong></p>
-                <form method="post" action="sepet.php">
-                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                    <button type="submit" name="temizle" value="1">Sepeti Temizle</button>
-                </form>
-            </div>
 
-            <h2>Teslimat Bilgileri</h2>
-            <form method="post" action="sepet.php" style="display:flex;flex-direction:column;gap:12px;">
-                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                <div>
-                    <label for="ad_soyad">Ad Soyad</label><br>
-                    <input type="text" id="ad_soyad" name="ad_soyad" required style="width:100%;padding:8px;">
-                </div>
-                <div>
-                    <label for="telefon">Telefon</label><br>
-                    <input type="text" id="telefon" name="telefon" required style="width:100%;padding:8px;">
-                </div>
-                <div>
-                    <label for="adres">Adres</label><br>
-                    <textarea id="adres" name="adres" rows="3" required style="width:100%;padding:8px;"></textarea>
-                </div>
-                <div>
-                    <label for="siparis_notu">Sipariş Notu (isteğe bağlı)</label><br>
-                    <input type="text" id="siparis_notu" name="siparis_notu" style="width:100%;padding:8px;">
-                </div>
-                <button type="submit" name="siparis_ver" value="1" style="padding:12px;font-size:1.1em;cursor:pointer;">Siparişi Tamamla</button>
-            </form>
+                    <form method="post" action="sepet.php">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                        <div class="form-grup" style="margin-bottom:1rem;">
+                            <label for="ad_soyad">Adınız Soyadınız</label>
+                            <input class="form-kontrol" type="text" id="ad_soyad" name="ad_soyad" required placeholder="Örn: Ayşe Yılmaz">
+                        </div>
+                        <div class="form-grup" style="margin-bottom:1rem;">
+                            <label for="telefon">Telefon Numaranız</label>
+                            <input class="form-kontrol" type="tel" id="telefon" name="telefon" required placeholder="05XX XXX XX XX">
+                        </div>
+                        <div class="form-grup" style="margin-bottom:1rem;">
+                            <label for="adres">Teslimat Adresi (Mahalle, Sokak, Daire)</label>
+                            <textarea class="form-kontrol" id="adres" name="adres" rows="3" required placeholder="Örn: Çınar Mah. 4. Sokak No:12 Daire:3"></textarea>
+                        </div>
+                        <div class="form-grup" style="margin-bottom:1.25rem;">
+                            <label for="siparis_notu">Ramazan Bey'e Not (İsteğe Bağlı)</label>
+                            <input class="form-kontrol" type="text" id="siparis_notu" name="siparis_notu" placeholder="Örn: Zile basın, kapıda ödeme">
+                        </div>
+                        <button type="submit" name="siparis_ver" value="1" class="btn btn-ana" style="width:100%;">✅ Siparişi Onayla</button>
+                    </form>
+                </aside>
+            </div>
         <?php endif; ?>
     </main>
+
+    <footer class="alt-bilgi">
+        <div class="kapsayici alt-bilgi-ic">
+            <div><strong>Yeşil Market — Ramazan Bey Mahalle Manavı</strong></div>
+            <div>Her gün 08:30 – 20:30 arası mahalleye eve teslim.</div>
+        </div>
+    </footer>
 </body>
 </html>

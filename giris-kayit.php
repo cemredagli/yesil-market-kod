@@ -81,87 +81,104 @@ $girisYapildi = !empty($_SESSION['kullanici_id']);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Giriş / Kayıt — Yeşil Market</title>
+    <title>Giriş Yap ve Kayıt Ol | Yeşil Market</title>
     <link rel="stylesheet" href="stil.css">
 </head>
 <body>
-    <header class="ust-bar">
-        <div class="container">
-            <a href="index.php" class="marka">
-                <strong>Yeşil Market</strong>
-                <span>Ramazan Bey · Mahalle Manavı</span>
+    <div class="teslimat-bandi" role="status">
+        🚚 500 TL ve üzeri siparişlerde TESLİMAT ÜCRETSİZ · 500 TL altına 50 TL teslimat ücreti
+    </div>
+
+    <header class="ust-bant">
+        <div class="kapsayici ust-bant-ic">
+            <a class="marka" href="index.php">
+                <span class="marka-logo" aria-hidden="true">🥬</span>
+                <span>
+                    <span class="marka-baslik">Yeşil Market</span>
+                    <span class="marka-alt">Ramazan Bey · Mahalle Manavı</span>
+                </span>
             </a>
-            <nav>
-                <a href="index.php">Ürünler</a>
-                <a href="sepet.php">Sepetim (<?= $sepetAdet ?>)</a>
-                <a href="giris-kayit.php">Giriş / Kayıt</a>
-                <a href="yonetim.php">Manav Paneli</a>
+            <nav aria-label="Ana menü">
+                <ul class="ana-menu">
+                    <li><a href="index.php">🛒 Ürünler</a></li>
+                    <li><a href="sepet.php">🧺 Sepetim <span class="sepet-rozet"><?= $sepetAdet ?></span></a></li>
+                    <li><a href="giris-kayit.php" aria-current="page">👤 Giriş / Kayıt</a></li>
+                    <li><a href="yonetim.php">⚙️ Manav Paneli</a></li>
+                </ul>
             </nav>
         </div>
     </header>
 
-    <main class="container" style="max-width:850px;margin:24px auto;padding:0 16px;">
-        <h1>Giriş Yap / Kayıt Ol</h1>
+    <main class="kapsayici">
+        <h1>Hesabınıza Giriş Yapın veya Üye Olun</h1>
+        <p>Adresinizi her seferinde tekrar yazmamak ve geçmiş siparişlerinizi görmek için hesabınızı kullanabilirsiniz.</p>
 
         <?php if ($mesaj !== ''): ?>
-            <p style="background:#e6f4ea;color:#1e4620;padding:12px;border-radius:8px;"><?= e($mesaj) ?></p>
+            <div class="bildirim" role="status"><?= e($mesaj) ?></div>
         <?php endif; ?>
         <?php if ($hata !== ''): ?>
-            <p style="background:#fce8e6;color:#c5221f;padding:12px;border-radius:8px;"><?= e($hata) ?></p>
+            <div class="teslimat-bilgi-kutu" role="alert"><?= e($hata) ?></div>
         <?php endif; ?>
 
         <?php if ($girisYapildi): ?>
-            <div style="background:#f8f9fa;padding:20px;border-radius:8px;">
+            <section class="panel">
                 <p><strong><?= e((string)$_SESSION['kullanici_ad']) ?></strong> olarak giriş yaptınız.</p>
-                <p><a href="index.php">Alışverişe devam et</a></p>
-                <form method="post" action="giris-kayit.php" style="margin-top:12px;">
+                <p><a class="btn btn-ikincil" href="index.php">← Alışverişe Devam Et</a></p>
+                <form method="post" action="giris-kayit.php">
                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                    <button type="submit" name="cikis" value="1">Çıkış Yap</button>
+                    <button type="submit" name="cikis" value="1" class="btn btn-tehlike">Çıkış Yap</button>
                 </form>
-            </div>
+            </section>
         <?php else: ?>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;">
-                <section style="background:#fff;border:1px solid #ddd;padding:20px;border-radius:10px;">
-                    <h2>Giriş Yap</h2>
-                    <form method="post" action="giris-kayit.php" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="iki-kart">
+                <section class="panel" aria-labelledby="giris-baslik">
+                    <h2 id="giris-baslik" style="margin-top:0;">Giriş Yap</h2>
+                    <form method="post" action="giris-kayit.php">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                        <div>
-                            <label for="giris_eposta">E-posta</label><br>
-                            <input type="email" id="giris_eposta" name="eposta" required style="width:100%;padding:8px;">
+                        <div class="form-grup" style="margin-bottom:1rem;">
+                            <label for="giris_eposta">E-posta Adresiniz</label>
+                            <input class="form-kontrol" type="email" id="giris_eposta" name="eposta" required autocomplete="email">
                         </div>
-                        <div>
-                            <label for="giris_sifre">Şifre</label><br>
-                            <input type="password" id="giris_sifre" name="sifre" required style="width:100%;padding:8px;">
+                        <div class="form-grup" style="margin-bottom:1.25rem;">
+                            <label for="giris_sifre">Şifreniz</label>
+                            <input class="form-kontrol" type="password" id="giris_sifre" name="sifre" required autocomplete="current-password">
                         </div>
-                        <button type="submit" name="giris" value="1" style="padding:10px;cursor:pointer;">Giriş Yap</button>
+                        <button type="submit" name="giris" value="1" class="btn btn-ana" style="width:100%;">Giriş Yap</button>
                     </form>
                 </section>
 
-                <section style="background:#fff;border:1px solid #ddd;padding:20px;border-radius:10px;">
-                    <h2>Kayıt Ol</h2>
-                    <form method="post" action="giris-kayit.php" style="display:flex;flex-direction:column;gap:12px;">
+                <section class="panel" aria-labelledby="kayit-baslik">
+                    <h2 id="kayit-baslik" style="margin-top:0;">Yeni Üyelik Oluştur</h2>
+                    <form method="post" action="giris-kayit.php">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                        <div>
-                            <label for="kayit_ad">Ad Soyad</label><br>
-                            <input type="text" id="kayit_ad" name="ad_soyad" required style="width:100%;padding:8px;">
+                        <div class="form-grup" style="margin-bottom:1rem;">
+                            <label for="kayit_ad">Adınız Soyadınız</label>
+                            <input class="form-kontrol" type="text" id="kayit_ad" name="ad_soyad" required autocomplete="name">
                         </div>
-                        <div>
-                            <label for="kayit_eposta">E-posta</label><br>
-                            <input type="email" id="kayit_eposta" name="eposta" required style="width:100%;padding:8px;">
+                        <div class="form-grup" style="margin-bottom:1rem;">
+                            <label for="kayit_eposta">E-posta Adresiniz</label>
+                            <input class="form-kontrol" type="email" id="kayit_eposta" name="eposta" required autocomplete="email">
                         </div>
-                        <div>
-                            <label for="kayit_telefon">Telefon</label><br>
-                            <input type="text" id="kayit_telefon" name="telefon" required style="width:100%;padding:8px;">
+                        <div class="form-grup" style="margin-bottom:1rem;">
+                            <label for="kayit_telefon">Telefon Numaranız</label>
+                            <input class="form-kontrol" type="tel" id="kayit_telefon" name="telefon" required autocomplete="tel">
                         </div>
-                        <div>
-                            <label for="kayit_sifre">Şifre (en az 6 karakter)</label><br>
-                            <input type="password" id="kayit_sifre" name="sifre" minlength="6" required style="width:100%;padding:8px;">
+                        <div class="form-grup" style="margin-bottom:1.25rem;">
+                            <label for="kayit_sifre">Şifre Belirleyin (En az 6 karakter)</label>
+                            <input class="form-kontrol" type="password" id="kayit_sifre" name="sifre" minlength="6" required autocomplete="new-password">
                         </div>
-                        <button type="submit" name="kayit" value="1" style="padding:10px;cursor:pointer;">Kayıt Ol</button>
+                        <button type="submit" name="kayit" value="1" class="btn btn-ana" style="width:100%;">Kayıt Ol</button>
                     </form>
                 </section>
             </div>
         <?php endif; ?>
     </main>
+
+    <footer class="alt-bilgi">
+        <div class="kapsayici alt-bilgi-ic">
+            <div><strong>Yeşil Market — Ramazan Bey Mahalle Manavı</strong></div>
+            <div>Her gün 08:30 – 20:30 arası mahalleye eve teslim.</div>
+        </div>
+    </footer>
 </body>
 </html>

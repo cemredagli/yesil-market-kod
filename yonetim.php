@@ -9,6 +9,13 @@ $pdo = new PDO(
 );
 require_once __DIR__ . '/fonksiyonlar.php';
 
+// Yönetici yetki kontrolü
+if (empty($_SESSION['kullanici_id']) || ($_SESSION['kullanici_rol'] ?? '') !== 'yonetici') {
+    http_response_code(403);
+    header('Location: giris-kayit.php');
+    exit;
+}
+
 $mesaj = '';
 $hata = '';
 
@@ -76,134 +83,150 @@ $durumEtiket = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manav Paneli — Yeşil Market</title>
+    <title>Manav Yönetim Paneli | Yeşil Market</title>
     <link rel="stylesheet" href="stil.css">
 </head>
 <body>
-    <header class="ust-bar">
-        <div class="container">
-            <a href="index.php" class="marka">
-                <strong>Yeşil Market</strong>
-                <span>Ramazan Bey · Mahalle Manavı</span>
+    <header class="ust-bant">
+        <div class="kapsayici ust-bant-ic">
+            <a class="marka" href="index.php">
+                <span class="marka-logo" aria-hidden="true">🥬</span>
+                <span>
+                    <span class="marka-baslik">Yeşil Market — Yönetim</span>
+                    <span class="marka-alt">Ramazan Bey Ürün ve Sipariş Ekranı</span>
+                </span>
             </a>
-            <nav>
-                <a href="index.php">Ürünler</a>
-                <a href="sepet.php">Sepetim (<?= $sepetAdet ?>)</a>
-                <a href="giris-kayit.php">Giriş / Kayıt</a>
-                <a href="yonetim.php">Manav Paneli</a>
+            <nav aria-label="Yönetim menüsü">
+                <ul class="ana-menu">
+                    <li><a href="index.php">🛒 Mağazaya Dön</a></li>
+                    <li><a href="sepet.php">🧺 Sepetim <span class="sepet-rozet"><?= $sepetAdet ?></span></a></li>
+                    <li><a href="yonetim.php" aria-current="page">⚙️ Manav Paneli</a></li>
+                    <li>
+                        <form action="giris-kayit.php" method="post" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                            <button type="submit" name="cikis" value="1" class="btn btn-ikincil">Çıkış Yap</button>
+                        </form>
+                    </li>
+                </ul>
             </nav>
         </div>
     </header>
 
-    <main class="container" style="max-width:1000px;margin:24px auto;padding:0 16px;">
+    <main class="kapsayici">
         <h1>Manav Yönetim Paneli</h1>
 
         <?php if ($mesaj !== ''): ?>
-            <p style="background:#e6f4ea;color:#1e4620;padding:12px;border-radius:8px;"><?= e($mesaj) ?></p>
+            <div class="bildirim" role="status"><?= e($mesaj) ?></div>
         <?php endif; ?>
         <?php if ($hata !== ''): ?>
-            <p style="background:#fce8e6;color:#c5221f;padding:12px;border-radius:8px;"><?= e($hata) ?></p>
+            <div class="teslimat-bilgi-kutu" role="alert"><?= e($hata) ?></div>
         <?php endif; ?>
 
-        <section style="margin-bottom:36px;">
-            <h2>Gelen Siparişler (<?= count($siparisler) ?>)</h2>
+        <section class="panel" aria-labelledby="siparisler-baslik">
+            <h2 id="siparisler-baslik" style="margin-top:0;">Son Gelen Siparişler (<?= count($siparisler) ?>)</h2>
             <?php if (empty($siparisler)): ?>
                 <p>Henüz sipariş yok. Sepetim sayfasından deneme siparişi verebilirsiniz.</p>
             <?php else: ?>
-                <table style="width:100%;border-collapse:collapse;background:#fff;">
+                <div class="tablo-sarici">
+                    <table class="veri-tablosu">
+                        <thead>
+                            <tr>
+                                <th scope="col">Sipariş No</th>
+                                <th scope="col">Müşteri</th>
+                                <th scope="col">Telefon / Adres</th>
+                                <th scope="col">Tutar</th>
+                                <th scope="col">Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($siparisler as $s): ?>
+                                <tr>
+                                    <td>#<?= (int)$s['id'] ?></td>
+                                    <td><?= e((string)$s['ad_soyad']) ?></td>
+                                    <td><?= e((string)$s['telefon']) ?><br><small><?= e((string)$s['adres']) ?></small></td>
+                                    <td><strong><?= number_format((float)$s['genel_toplam'], 2, ',', '.') ?> TL</strong></td>
+                                    <td>
+                                        <form method="post" action="yonetim.php" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin:0;">
+                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                            <input type="hidden" name="siparis_id" value="<?= (int)$s['id'] ?>">
+                                            <select class="form-kontrol" name="durum">
+                                                <?php foreach ($durumEtiket as $kod => $etiket): ?>
+                                                    <option value="<?= e($kod) ?>" <?= $s['durum'] === $kod ? 'selected' : '' ?>>
+                                                        <?= e($etiket) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <button type="submit" name="durum_guncelle" value="1" class="btn btn-ikincil">Kaydet</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </section>
+
+        <section class="panel" aria-labelledby="urun-ekle-baslik">
+            <h2 id="urun-ekle-baslik" style="margin-top:0;">Yeni Ürün Ekle</h2>
+            <form method="post" action="yonetim.php">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                <div class="iki-kart" style="margin:0 0 1rem;">
+                    <div class="form-grup">
+                        <label for="ad">Ürün Adı</label>
+                        <input class="form-kontrol" type="text" id="ad" name="ad" required>
+                    </div>
+                    <div class="form-grup">
+                        <label for="kategori">Kategori</label>
+                        <select class="form-kontrol" id="kategori" name="kategori">
+                            <option value="sebze">Sebze</option>
+                            <option value="meyve">Meyve</option>
+                            <option value="yesillik">Yeşillik</option>
+                        </select>
+                    </div>
+                    <div class="form-grup">
+                        <label for="kilo_fiyati">Kilo Fiyatı (TL)</label>
+                        <input class="form-kontrol" type="number" id="kilo_fiyati" name="kilo_fiyati" step="0.5" min="0.5" required>
+                    </div>
+                    <div class="form-grup">
+                        <label for="aciklama">Açıklama</label>
+                        <input class="form-kontrol" type="text" id="aciklama" name="aciklama">
+                    </div>
+                </div>
+                <button type="submit" name="urun_ekle" value="1" class="btn btn-ana">➕ Ürün Ekle</button>
+            </form>
+        </section>
+
+        <section class="panel" aria-labelledby="mevcut-urunler-baslik">
+            <h2 id="mevcut-urunler-baslik" style="margin-top:0;">Mevcut Ürünler (<?= count($urunler) ?>)</h2>
+            <div class="tablo-sarici">
+                <table class="veri-tablosu">
                     <thead>
-                        <tr style="border-bottom:2px solid #ccc;text-align:left;">
-                            <th style="padding:8px;">No</th>
-                            <th style="padding:8px;">Müşteri</th>
-                            <th style="padding:8px;">Telefon / Adres</th>
-                            <th style="padding:8px;">Tutar</th>
-                            <th style="padding:8px;">Durum</th>
+                        <tr>
+                            <th scope="col">Ürün</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Fiyat / Durum Güncelle</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($siparisler as $s): ?>
-                            <tr style="border-bottom:1px solid #eee;">
-                                <td style="padding:8px;">#<?= (int)$s['id'] ?></td>
-                                <td style="padding:8px;"><?= e((string)$s['ad_soyad']) ?></td>
-                                <td style="padding:8px;"><?= e((string)$s['telefon']) ?><br><small><?= e((string)$s['adres']) ?></small></td>
-                                <td style="padding:8px;"><strong><?= number_format((float)$s['genel_toplam'], 2, ',', '.') ?> TL</strong></td>
-                                <td style="padding:8px;">
-                                    <form method="post" action="yonetim.php" style="display:flex;gap:6px;align-items:center;">
+                        <?php foreach ($urunler as $u): ?>
+                            <tr>
+                                <td><strong><?= e((string)$u['ad']) ?></strong></td>
+                                <td><?= e((string)$u['kategori']) ?></td>
+                                <td>
+                                    <form method="post" action="yonetim.php" style="display:flex;gap:0.65rem;align-items:center;flex-wrap:wrap;margin:0;">
                                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                        <input type="hidden" name="siparis_id" value="<?= (int)$s['id'] ?>">
-                                        <select name="durum">
-                                            <?php foreach ($durumEtiket as $kod => $etiket): ?>
-                                                <option value="<?= e($kod) ?>" <?= $s['durum'] === $kod ? 'selected' : '' ?>>
-                                                    <?= e($etiket) ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <button type="submit" name="durum_guncelle" value="1">Kaydet</button>
+                                        <input type="hidden" name="urun_id" value="<?= (int)$u['id'] ?>">
+                                        <input class="form-kontrol" type="number" name="kilo_fiyati" step="0.5" min="0.5" value="<?= e((string)$u['kilo_fiyati']) ?>" style="max-width:120px;"> TL
+                                        <label><input type="checkbox" name="aktif" <?= (int)$u['aktif'] === 1 ? 'checked' : '' ?>> Aktif</label>
+                                        <button type="submit" name="fiyat_guncelle" value="1" class="btn btn-ikincil">Güncelle</button>
                                     </form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
-            <?php endif; ?>
-        </section>
-
-        <section style="background:#fff;border:1px solid #ddd;padding:20px;border-radius:10px;margin-bottom:32px;">
-            <h2>Yeni Ürün Ekle</h2>
-            <form method="post" action="yonetim.php" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
-                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                <div>
-                    <label for="ad">Ürün Adı</label><br>
-                    <input type="text" id="ad" name="ad" required>
-                </div>
-                <div>
-                    <label for="kategori">Kategori</label><br>
-                    <select id="kategori" name="kategori">
-                        <option value="sebze">Sebze</option>
-                        <option value="meyve">Meyve</option>
-                        <option value="yesillik">Yeşillik</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="kilo_fiyati">Kilo Fiyatı (TL)</label><br>
-                    <input type="number" id="kilo_fiyati" name="kilo_fiyati" step="0.5" min="0.5" required style="width:110px;">
-                </div>
-                <div style="flex:1;min-width:200px;">
-                    <label for="aciklama">Açıklama</label><br>
-                    <input type="text" id="aciklama" name="aciklama" style="width:100%;">
-                </div>
-                <button type="submit" name="urun_ekle" value="1" style="padding:8px 16px;cursor:pointer;">Ürün Ekle</button>
-            </form>
-        </section>
-
-        <section>
-            <h2>Mevcut Ürünler (<?= count($urunler) ?>)</h2>
-            <table style="width:100%;border-collapse:collapse;background:#fff;">
-                <thead>
-                    <tr style="border-bottom:2px solid #ccc;text-align:left;">
-                        <th style="padding:8px;">Ürün</th>
-                        <th style="padding:8px;">Kategori</th>
-                        <th style="padding:8px;">Fiyat / Durum Güncelle</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($urunler as $u): ?>
-                        <tr style="border-bottom:1px solid #eee;">
-                            <td style="padding:8px;"><strong><?= e((string)$u['ad']) ?></strong></td>
-                            <td style="padding:8px;"><?= e((string)$u['kategori']) ?></td>
-                            <td style="padding:8px;">
-                                <form method="post" action="yonetim.php" style="display:flex;gap:10px;align-items:center;">
-                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                    <input type="hidden" name="urun_id" value="<?= (int)$u['id'] ?>">
-                                    <input type="number" name="kilo_fiyati" step="0.5" min="0.5" value="<?= e((string)$u['kilo_fiyati']) ?>" style="width:90px;"> TL
-                                    <label><input type="checkbox" name="aktif" <?= (int)$u['aktif'] === 1 ? 'checked' : '' ?>> Aktif</label>
-                                    <button type="submit" name="fiyat_guncelle" value="1">Güncelle</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            </div>
         </section>
     </main>
 </body>
