@@ -144,7 +144,16 @@ $kategoriEtiket = ['sebze' => 'Sebze', 'meyve' => 'Meyve', 'yesillik' => 'Yeşil
                     <p>Aradığınız kritere uygun ürün bulunamadı.</p>
                 <?php else: ?>
                     <?php foreach ($urunler as $u): ?>
+                        <?php
+                        $resimYolu = trim((string)($u['resim_yolu'] ?? ''));
+                        $resimVar = $resimYolu !== '' && is_file(__DIR__ . '/' . ltrim($resimYolu, '/'));
+                        ?>
                         <article class="urun-karti">
+                            <?php if ($resimVar): ?>
+                                <div class="urun-gorsel">
+                                    <img src="<?= e($resimYolu) ?>" alt="<?= e($u['ad']) ?>" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
+                                </div>
+                            <?php endif; ?>
                             <div class="urun-ust">
                                 <h3 class="urun-adi"><?= e($u['ad']) ?></h3>
                                 <span class="urun-kategori"><?= e($kategoriEtiket[$u['kategori']] ?? $u['kategori']) ?></span>
