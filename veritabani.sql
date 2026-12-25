@@ -7,6 +7,7 @@ CREATE TABLE kullanicilar (
   ad_soyad VARCHAR(120) NOT NULL,
   eposta VARCHAR(150) NOT NULL UNIQUE,
   telefon VARCHAR(25) NOT NULL,
+  adres TEXT NULL,
   sifre_hash VARCHAR(255) NOT NULL,
   rol ENUM('musteri','yonetici') DEFAULT 'musteri',
   olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP

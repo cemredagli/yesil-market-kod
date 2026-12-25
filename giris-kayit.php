@@ -46,9 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kayit'])) {
         } else {
             $sifreHash = password_hash($sifre, PASSWORD_DEFAULT);
             $ekle = $pdo->prepare(
-                "INSERT INTO kullanicilar (ad_soyad, eposta, telefon, sifre_hash, rol) VALUES (?, ?, ?, ?, 'musteri')"
+                "INSERT INTO kullanicilar (ad_soyad, eposta, telefon, adres, sifre_hash, rol) VALUES (?, ?, ?, ?, ?, 'musteri')"
             );
-            $ekle->execute([$adSoyad, $eposta, $telefon, $sifreHash]);
+            $ekle->execute([$adSoyad, $eposta, $telefon, $adres, $sifreHash]);
             $yeniId = (int)$pdo->lastInsertId();
 
             $_SESSION['kullanici_id'] = $yeniId;
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['giris'])) {
     if ($eposta === '' || $sifre === '') {
         $hata = 'Lütfen e-posta ve şifrenizi girin.';
     } else {
-        $stmt = $pdo->prepare("SELECT id, ad_soyad, eposta, telefon, sifre_hash, rol FROM kullanicilar WHERE eposta = ?");
+        $stmt = $pdo->prepare("SELECT id, ad_soyad, eposta, telefon, adres, sifre_hash, rol FROM kullanicilar WHERE eposta = ?");
         $stmt->execute([$eposta]);
         $kullanici = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -80,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['giris'])) {
             $_SESSION['kullanici_ad'] = (string)$kullanici['ad_soyad'];
             $_SESSION['kullanici_eposta'] = (string)$kullanici['eposta'];
             $_SESSION['kullanici_telefon'] = (string)$kullanici['telefon'];
+            $_SESSION['kullanici_adres'] = (string)($kullanici['adres'] ?? '');
             $_SESSION['kullanici_rol'] = (string)$kullanici['rol'];
             $mesaj = 'Hoş geldiniz, ' . $kullanici['ad_soyad'] . '. Bilgileriniz sepet ekranında otomatik doldurulacaktır.';
         } else {
