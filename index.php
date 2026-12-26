@@ -213,7 +213,7 @@ if ($sirala !== 'ad_asc') $queryBase['sirala'] = $sirala;
                             <p class="urun-fiyat"><?= number_format((float)$u['kilo_fiyati'], 2, ',', '.') ?> TL / kg</p>
                             <p class="urun-aciklama"><?= e((string)$u['aciklama']) ?></p>
 
-                            <form class="sepet-formu" method="post" action="index.php">
+                            <form class="sepet-formu" method="post" action="<?= htmlspecialchars('index.php' . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : ''), ENT_QUOTES, 'UTF-8') ?>">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="urun_id" value="<?= (int)$u['id'] ?>">
                                 <label for="kg-<?= (int)$u['id'] ?>" class="sr-only"><?= e((string)$u['ad']) ?> miktarı (kg)</label>
