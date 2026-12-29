@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/fonksiyonlar.php';
 $ayar = require __DIR__ . '/ayarlar.php';
 $pdo = new PDO(
     "mysql:host={$ayar['host']};dbname={$ayar['db']};charset=utf8mb4",
@@ -7,7 +8,6 @@ $pdo = new PDO(
     $ayar['pass'],
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
 );
-require_once __DIR__ . '/fonksiyonlar.php';
 
 if (empty($_SESSION['kullanici_id']) || ($_SESSION['kullanici_rol'] ?? '') !== 'yonetici') {
     http_response_code(403);
@@ -43,24 +43,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['urun_ekle'])) {
     if ($ad === '' || $fiyat <= 0 || !in_array($kategori, ['sebze', 'meyve', 'yesillik'], true)) {
         $hata = 'Lütfen ürün adı, kategori ve geçerli bir fiyat girin.';
     } else {
-        if (!empty($_FILES['resim']['name']) && $_FILES['resim']['error'] === UPLOAD_ERR_OK) {
-            $uzantiHarita = [
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/webp' => 'webp',
-            ];
-            $tmp = (string)$_FILES['resim']['tmp_name'];
-            $mime = (string)mime_content_type($tmp);
-            if (!isset($uzantiHarita[$mime])) {
-                $hata = 'Sadece JPG, PNG veya WebP görsel yükleyebilirsiniz.';
+        if (isset($_FILES['resim']) && $_FILES['resim']['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['resim']['error'] === UPLOAD_ERR_INI_SIZE || $_FILES['resim']['error'] === UPLOAD_ERR_FORM_SIZE) {
+                $hata = 'Görsel boyutu sunucu sınırını aşıyor (en fazla 2 MB).';
+            } elseif ($_FILES['resim']['error'] !== UPLOAD_ERR_OK) {
+                $hata = 'Görsel yüklenirken bir hata oluştu.';
+            } elseif ((int)$_FILES['resim']['size'] > 2 * 1024 * 1024) {
+                $hata = 'Görsel boyutu en fazla 2 MB olabilir.';
             } else {
-                $klasor = __DIR__ . '/yuklemeler';
-                if (!is_dir($klasor)) {
-                    mkdir($klasor, 0755, true);
-                }
-                $dosyaAdi = 'urun_' . bin2hex(random_bytes(8)) . '.' . $uzantiHarita[$mime];
-                if (move_uploaded_file($tmp, $klasor . '/' . $dosyaAdi)) {
-                    $resimYolu = 'yuklemeler/' . $dosyaAdi;
+                $uzantiHarita = [
+                    'image/jpeg' => 'jpg',
+                    'image/png' => 'png',
+                    'image/webp' => 'webp',
+                ];
+                $tmp = (string)$_FILES['resim']['tmp_name'];
+                $bilgi = is_uploaded_file($tmp) ? @getimagesize($tmp) : false;
+                $mime = is_uploaded_file($tmp) ? (string)mime_content_type($tmp) : '';
+                if ($bilgi === false || !isset($uzantiHarita[$mime]) || ($bilgi['mime'] ?? '') !== $mime) {
+                    $hata = 'Sadece geçerli JPG, PNG veya WebP görsel yükleyebilirsiniz.';
+                } else {
+                    $klasor = __DIR__ . '/yuklemeler';
+                    if (!is_dir($klasor)) {
+                        mkdir($klasor, 0755, true);
+                    }
+                    $dosyaAdi = 'urun_' . bin2hex(random_bytes(8)) . '.' . $uzantiHarita[$mime];
+                    if (move_uploaded_file($tmp, $klasor . '/' . $dosyaAdi)) {
+                        $resimYolu = 'yuklemeler/' . $dosyaAdi;
+                    }
                 }
             }
         }

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/fonksiyonlar.php';
 $ayar = require __DIR__ . '/ayarlar.php';
 $pdo = new PDO(
     "mysql:host={$ayar['host']};dbname={$ayar['db']};charset=utf8mb4",
@@ -7,21 +8,13 @@ $pdo = new PDO(
     $ayar['pass'],
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
 );
-require_once __DIR__ . '/fonksiyonlar.php';
 
 $mesaj = '';
 $hata = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cikis'])) {
     csrf_dogrula($_POST['csrf_token'] ?? null);
-    unset(
-        $_SESSION['kullanici_id'],
-        $_SESSION['kullanici_ad'],
-        $_SESSION['kullanici_eposta'],
-        $_SESSION['kullanici_telefon'],
-        $_SESSION['kullanici_adres'],
-        $_SESSION['kullanici_rol']
-    );
+    oturum_kapat();
     $mesaj = 'Başarıyla çıkış yaptınız.';
 }
 
@@ -51,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kayit'])) {
             $ekle->execute([$adSoyad, $eposta, $telefon, $adres, $sifreHash]);
             $yeniId = (int)$pdo->lastInsertId();
 
+            oturum_yenile();
             $_SESSION['kullanici_id'] = $yeniId;
             $_SESSION['kullanici_ad'] = $adSoyad;
             $_SESSION['kullanici_eposta'] = $eposta;
@@ -76,6 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['giris'])) {
         $kullanici = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($kullanici && password_verify($sifre, (string)$kullanici['sifre_hash'])) {
+            oturum_yenile();
             $_SESSION['kullanici_id'] = (int)$kullanici['id'];
             $_SESSION['kullanici_ad'] = (string)$kullanici['ad_soyad'];
             $_SESSION['kullanici_eposta'] = (string)$kullanici['eposta'];

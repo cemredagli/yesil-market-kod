@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/fonksiyonlar.php';
 $ayar = require __DIR__ . '/ayarlar.php';
 $pdo = new PDO(
     "mysql:host={$ayar['host']};dbname={$ayar['db']};charset=utf8mb4",
@@ -7,7 +8,6 @@ $pdo = new PDO(
     $ayar['pass'],
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
 );
-require_once __DIR__ . '/fonksiyonlar.php';
 
 if (!isset($_SESSION['sepet']) || !is_array($_SESSION['sepet'])) {
     $_SESSION['sepet'] = [];
@@ -33,26 +33,38 @@ $kalemler = [];
 $urunToplam = 0.0;
 
 if (!empty($_SESSION['sepet'])) {
-    $ids = array_map('intval', array_keys($_SESSION['sepet']));
-    $yerTutucular = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare("SELECT id, ad, kilo_fiyati FROM urunler WHERE id IN ($yerTutucular)");
-    $stmt->execute($ids);
-    $bulunanlar = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $ids = array_values(array_filter(array_map('intval', array_keys($_SESSION['sepet'])), static fn(int $i): bool => $i > 0));
+    if (!empty($ids)) {
+        $yerTutucular = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("SELECT id, ad, kilo_fiyati FROM urunler WHERE id IN ($yerTutucular) AND aktif = 1");
+        $stmt->execute($ids);
+        $bulunanlar = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    foreach ($bulunanlar as $u) {
-        $id = (int)$u['id'];
-        $miktar = (float)$_SESSION['sepet'][$id];
-        $birimFiyat = (float)$u['kilo_fiyati'];
-        $araToplam = $miktar * $birimFiyat;
-        $urunToplam += $araToplam;
+        $aktifSepet = [];
+        foreach ($bulunanlar as $u) {
+            $id = (int)$u['id'];
+            $miktar = (float)($_SESSION['sepet'][$id] ?? 0.0);
+            if (!is_finite($miktar) || $miktar < 0.5) {
+                continue;
+            }
+            $miktar = min(50.0, round($miktar * 2) / 2);
+            $aktifSepet[$id] = $miktar;
 
-        $kalemler[] = [
-            'id' => $id,
-            'ad' => (string)$u['ad'],
-            'miktar' => $miktar,
-            'birim_fiyat' => $birimFiyat,
-            'ara_toplam' => $araToplam,
-        ];
+            $birimFiyat = (float)$u['kilo_fiyati'];
+            $araToplam = $miktar * $birimFiyat;
+            $urunToplam += $araToplam;
+
+            $kalemler[] = [
+                'id' => $id,
+                'ad' => (string)$u['ad'],
+                'miktar' => $miktar,
+                'birim_fiyat' => $birimFiyat,
+                'ara_toplam' => $araToplam,
+            ];
+        }
+        $_SESSION['sepet'] = $aktifSepet;
+    } else {
+        $_SESSION['sepet'] = [];
     }
 }
 

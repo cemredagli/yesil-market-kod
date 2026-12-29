@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/fonksiyonlar.php';
 $ayar = require __DIR__ . '/ayarlar.php';
 $pdo = new PDO(
     "mysql:host={$ayar['host']};dbname={$ayar['db']};charset=utf8mb4",
@@ -7,7 +8,6 @@ $pdo = new PDO(
     $ayar['pass'],
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
 );
-require_once __DIR__ . '/fonksiyonlar.php';
 
 if (!isset($_SESSION['sepet']) || !is_array($_SESSION['sepet'])) {
     $_SESSION['sepet'] = [];
@@ -18,10 +18,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sepete_ekle'])) {
     csrf_dogrula($_POST['csrf_token'] ?? null);
     $urunId = (int)($_POST['urun_id'] ?? 0);
     $miktar = (float)str_replace(',', '.', (string)($_POST['miktar_kg'] ?? '1'));
+    $miktar = is_finite($miktar) ? round($miktar * 2) / 2 : 0.0;
 
-    if ($urunId > 0 && $miktar > 0) {
-        $_SESSION['sepet'][$urunId] = ($_SESSION['sepet'][$urunId] ?? 0) + $miktar;
-        $mesaj = 'Ürün sepete eklendi.';
+    if ($urunId > 0 && $miktar >= 0.5 && $miktar <= 50.0) {
+        $kontrol = $pdo->prepare("SELECT id FROM urunler WHERE id = ? AND aktif = 1");
+        $kontrol->execute([$urunId]);
+        if ($kontrol->fetch()) {
+            $mevcut = (float)($_SESSION['sepet'][$urunId] ?? 0.0);
+            $yeniMiktar = round(($mevcut + $miktar) * 2) / 2;
+            if ($yeniMiktar <= 50.0) {
+                $_SESSION['sepet'][$urunId] = $yeniMiktar;
+                $mesaj = 'Ürün sepete eklendi.';
+            } else {
+                $_SESSION['sepet'][$urunId] = 50.0;
+                $mesaj = 'Bir üründen tek siparişte en fazla 50 kg eklenebilir.';
+            }
+        } else {
+            $mesaj = 'Seçilen ürün şu anda satışta değil.';
+        }
+    } else {
+        $mesaj = 'Geçerli bir miktar girin (0,5 kg – 50 kg arası).';
     }
 }
 
